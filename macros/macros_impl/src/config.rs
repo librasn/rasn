@@ -465,39 +465,22 @@ impl<'config> VariantConfig<'config> {
         container_config: &'config Config,
         context: usize,
     ) -> syn::Result<Self> {
-        let mut extensible = false;
-        let mut identifier = None;
-        let mut extension_addition = false;
-        let mut from = None;
-        let mut size = None;
-        let mut tag = None;
-        let mut value = None;
+        let mut config = Self {
+            container_config,
+            extension_addition: false,
+            generics,
+            tag: None,
+            identifier: None,
+            variant,
+            constraints: Constraints::default(),
+            context,
+        };
 
         for attr in &variant.attrs {
             if !attr.path().is_ident(crate::CRATE_NAME) {
                 continue;
             }
-            attr.parse_nested_meta(|meta| {
-                let path = &meta.path;
-                if path.is_ident("tag") {
-                    tag = Some(Tag::from_meta(&meta)?);
-                } else if path.is_ident("identifier") {
-                    let value = meta.value()?;
-                    identifier = Some(value.parse()?);
-                } else if path.is_ident("size") {
-                    size = Some(Value::from_meta(&meta)?);
-                } else if path.is_ident("value") {
-                    value = Some(Value::from_meta(&meta)?);
-                } else if path.is_ident("from") {
-                    from = Some(StringValue::from_meta(&meta)?);
-                } else if path.is_ident("extensible") {
-                    extensible = true;
-                } else if path.is_ident("extension_addition") {
-                    extension_addition = true;
-                }
-
-                Ok(())
-            })?;
+            attr.parse_nested_meta(|meta| config.parse_meta(&meta))?;
         }
 
         let fields = &variant.fields;
@@ -509,21 +492,46 @@ impl<'config> VariantConfig<'config> {
             ));
         }
 
-        Ok(Self {
-            container_config,
-            extension_addition,
-            generics,
-            tag,
-            identifier,
-            variant,
-            constraints: Constraints {
-                extensible,
-                from,
-                size,
-                value,
-            },
-            context,
-        })
+        Ok(config)
+    }
+
+    fn parse_meta(&mut self, meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<()> {
+        let path = &meta.path;
+        if path.is_ident("tag") {
+            self.tag = Some(Tag::from_meta(meta)?);
+        } else if path.is_ident("identifier") {
+            let value = meta.value()?;
+            self.identifier = Some(value.parse()?);
+        } else if path.is_ident("extension_addition") {
+            self.extension_addition = true;
+        } else if !self.parse_constraint_meta(meta)? {
+            return Err(meta.error(format!(
+                "unknown variant attribute: {}",
+                quote::quote!(#path)
+            )));
+        }
+
+        Ok(())
+    }
+
+    fn parse_constraint_meta(
+        &mut self,
+        meta: &syn::meta::ParseNestedMeta<'_>,
+    ) -> syn::Result<bool> {
+        let path = &meta.path;
+        if path.is_ident("size") {
+            self.constraints.size = Some(Value::from_meta(meta)?);
+        } else if path.is_ident("value") {
+            self.constraints.value = Some(Value::from_meta(meta)?);
+        } else if path.is_ident("from") {
+            self.constraints.from = Some(StringValue::from_meta(meta)?);
+        } else if path.is_ident("extensible") {
+            self.constraints.extensible = true;
+        } else {
+            return Ok(false);
+        }
+
+        Ok(true)
     }
 
     pub fn discriminant(&self) -> Option<isize> {
