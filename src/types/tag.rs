@@ -323,11 +323,7 @@ impl TagTree {
             }
 
             TagTree::Leaf(tag) => {
-                if Self::tag_contains(tag, nodes) {
-                    return true;
-                }
-
-                false
+                Self::tag_contains(tag, nodes)
             }
         }
     }
