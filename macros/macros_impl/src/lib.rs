@@ -9,6 +9,7 @@ mod r#enum;
 mod ext;
 mod tag;
 
+use crate::decode::{DecodeImplHeader, decode_impl_header};
 use crate::ext::GenericsExt;
 use config::Config;
 use syn::{DataStruct, DeriveInput};
@@ -17,6 +18,22 @@ const CRATE_NAME: &str = "rasn";
 
 pub fn decode_derive_inner(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let config = Config::from_attributes(&input)?;
+
+    if let Some(remote) = &config.remote {
+        if !config.remote_is_self() {
+            return Err(syn::Error::new_spanned(
+                remote,
+                "`#[rasn(remote = ...)]` only supports `remote = \"Self\"`",
+            ));
+        }
+        if matches!(&input.data, syn::Data::Enum(_)) {
+            return Err(syn::Error::new(
+                input.ident.span(),
+                "`#[rasn(remote = \"Self\")]` is not supported for enums",
+            ));
+        }
+    }
+
     let name = &input.ident;
     let mut generics = input.generics;
     let crate_root = &config.crate_root;
@@ -27,17 +44,26 @@ pub fn decode_derive_inner(input: DeriveInput) -> syn::Result<proc_macro2::Token
         syn::Data::Struct(DataStruct {
             fields: syn::Fields::Unit,
             ..
-        }) => Ok(quote! {
-            impl #crate_root::Decode for #name {
-                fn decode_with_tag_and_constraints<D: #crate_root::Decoder>(
-                    decoder: &mut D,
-                    tag: #crate_root::types::Tag,
-                    _: &#crate_root::prelude::Constraints,
-                ) -> Result<Self, D::Error> {
-                    decoder.decode_null(tag).map(|_| #name)
+        }) => {
+            let DecodeImplHeader {
+                method_name,
+                trait_part,
+                automatically_derived,
+            } = decode_impl_header(&config);
+
+            Ok(quote! {
+                #automatically_derived
+                impl #trait_part #name {
+                    fn #method_name<D: #crate_root::Decoder>(
+                        decoder: &mut D,
+                        tag: #crate_root::types::Tag,
+                        _: &#crate_root::prelude::Constraints,
+                    ) -> core::result::Result<Self, D::Error> {
+                        decoder.decode_null(tag).map(|_| #name)
+                    }
                 }
-            }
-        }),
+            })
+        }
         syn::Data::Struct(v) => decode::derive_struct_impl(name, generics, v, &config),
         syn::Data::Enum(syn::DataEnum { variants, .. }) => r#enum::Enum {
             name,

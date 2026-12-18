@@ -11,6 +11,29 @@ use crate::{
     config::{Config, FieldConfig, map_to_inner_type},
 };
 
+pub(crate) struct DecodeImplHeader {
+    pub(crate) method_name: syn::Ident,
+    pub(crate) trait_part: proc_macro2::TokenStream,
+    pub(crate) automatically_derived: proc_macro2::TokenStream,
+}
+
+pub(crate) fn decode_impl_header(config: &Config) -> DecodeImplHeader {
+    let crate_root = &config.crate_root;
+    if config.remote_is_self() {
+        DecodeImplHeader {
+            method_name: quote::format_ident!("rasn_decode_with_tag_and_constraints"),
+            trait_part: quote!(),
+            automatically_derived: quote!(#[automatically_derived]),
+        }
+    } else {
+        DecodeImplHeader {
+            method_name: quote::format_ident!("decode_with_tag_and_constraints"),
+            trait_part: quote!(#crate_root::Decode for),
+            automatically_derived: quote!(),
+        }
+    }
+}
+
 #[allow(clippy::too_many_lines)]
 pub fn derive_struct_impl(
     name: &syn::Ident,
@@ -287,9 +310,16 @@ pub fn derive_struct_impl(
             decode_impl
         };
 
+    let DecodeImplHeader {
+        method_name,
+        trait_part,
+        automatically_derived,
+    } = decode_impl_header(config);
+
     Ok(quote! {
-        impl #impl_generics #crate_root::Decode for #name #ty_generics #where_clause {
-            fn decode_with_tag_and_constraints<_DECODER: #crate_root::Decoder>(decoder: &mut _DECODER, tag: #crate_root::types::Tag, constraints: &#crate_root::types::Constraints) -> core::result::Result<Self, _DECODER::Error> {
+        #automatically_derived
+        impl #impl_generics #trait_part #name #ty_generics #where_clause {
+            fn #method_name<_DECODER: #crate_root::Decoder>(decoder: &mut _DECODER, tag: #crate_root::types::Tag, constraints: &#crate_root::types::Constraints) -> core::result::Result<Self, _DECODER::Error> {
                 #decode_impl
             }
         }
