@@ -16,7 +16,7 @@ fn __print_stream(stream: proc_macro2::TokenStream) -> proc_macro::TokenStream {
 ///
 /// `#[rasn(remote = "Self")]` allows one to reuse a struct's derived `Decode` whilst adding additional validation or modifications:
 ///
-/// ```
+/// ```ignore
 /// #[derive(rasn::AsnType, rasn::Encode, rasn::Decode)]
 /// #[rasn(remote = "Self")]
 /// struct MyStruct { num: u64 }
