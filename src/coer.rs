@@ -372,7 +372,6 @@ mod tests {
             Red,
             Blue,
             Green,
-            #[rasn(extension_addition_group)]
             Yellow,
             Purple,
         }
