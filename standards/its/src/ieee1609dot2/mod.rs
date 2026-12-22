@@ -510,7 +510,7 @@ pub struct Countersignature(Ieee1609Dot2Data);
 #[bon::bon]
 impl Countersignature {
     #[builder]
-    fn new(data: Ieee1609Dot2Data) -> Result<Self, InnerSubtypeConstraintError> {
+    pub fn new(data: Ieee1609Dot2Data) -> Result<Self, InnerSubtypeConstraintError> {
         Self(data).validate_components()
     }
 }
