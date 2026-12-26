@@ -621,6 +621,46 @@ mod tests {
         );
     }
     #[test]
+    fn test_tag_long_form() {
+        #[derive(AsnType, Decode, Debug, Encode, PartialEq)]
+        #[rasn(crate_root = "crate")]
+        #[rasn(choice)]
+        enum Choice {
+            #[rasn(tag(62))]
+            A(bool),
+            #[rasn(tag(63))]
+            B(bool),
+            #[rasn(tag(64))]
+            C(bool),
+            #[rasn(tag(127))]
+            D(bool),
+            #[rasn(tag(128))]
+            E(bool),
+            #[rasn(tag(131))]
+            F(bool),
+            #[rasn(tag(193))]
+            G(bool),
+            #[rasn(tag(application, 16_383))]
+            H(bool),
+            #[rasn(tag(private, 16_384))]
+            I(bool),
+        }
+        round_trip!(coer, Choice, Choice::A(true), &[0xbe, 0xff]);
+        round_trip!(coer, Choice, Choice::B(true), &[0xbf, 0x3f, 0xff]);
+        round_trip!(coer, Choice, Choice::C(true), &[0xbf, 0x40, 0xff]);
+        round_trip!(coer, Choice, Choice::D(true), &[0xbf, 0x7f, 0xff]);
+        round_trip!(coer, Choice, Choice::E(true), &[0xbf, 0x81, 0x00, 0xff]);
+        round_trip!(coer, Choice, Choice::F(true), &[0xbf, 0x81, 0x03, 0xff]);
+        round_trip!(coer, Choice, Choice::G(true), &[0xbf, 0x81, 0x41, 0xff]);
+        round_trip!(coer, Choice, Choice::H(true), &[0x7f, 0xff, 0x7f, 0xff]);
+        round_trip!(
+            coer,
+            Choice,
+            Choice::I(true),
+            &[0xff, 0x81, 0x80, 0x00, 0xff]
+        );
+    }
+    #[test]
     fn test_numeric_string() {
         round_trip!(
             coer,

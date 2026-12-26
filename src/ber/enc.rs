@@ -72,7 +72,7 @@ fn write_arc(arc: u32, buffer: &mut Vec<u8>) {
 /// Kept out of line so that the identifier writer, which only needs it for
 /// tag numbers of 31 and over, stays small enough to inline.
 #[inline(never)]
-pub(super) fn encode_as_base128(number: u32, buffer: &mut Vec<u8>) {
+pub(crate) fn encode_as_base128(number: u32, buffer: &mut Vec<u8>) {
     let groups = (u32::BITS - number.leading_zeros()).div_ceil(7).max(1);
     for group in (1..groups).rev() {
         buffer.push(0x80 | ((number >> (7 * group)) & 0x7F) as u8);
