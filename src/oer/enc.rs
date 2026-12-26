@@ -235,84 +235,16 @@ impl<'buffer, const RCL: usize, const ECL: usize> Encoder<'buffer, RCL, ECL> {
     /// Encode a tag as specified in ITU-T X.696 8.7
     ///
     /// Encoding of the tag is only required when encoding a choice type.
-    fn encode_tag(&self, tag: Tag, bv: &mut BitSlice<u8, Msb0>) -> usize {
-        use crate::types::Class;
-        // Encode the tag class
-        let mut index = 0;
-        match tag.class {
-            Class::Universal => {
-                bv.set(index, false);
-                bv.set(index + 1, false);
-                index += 2;
-            }
-            Class::Application => {
-                bv.set(index, false);
-                bv.set(index + 1, true);
-                index += 2;
-            }
-            Class::Context => {
-                bv.set(index, true);
-                bv.set(index + 1, false);
-                index += 2;
-            }
-            Class::Private => {
-                bv.set(index, true);
-                bv.set(index + 1, true);
-                index += 2;
-            }
-        }
-        let mut tag_number = tag.value;
-        // Encode the tag number
-        if tag_number < 63 {
-            for i in (0..6).rev() {
-                bv.set(index, tag_number & (1 << i) != 0);
-                index += 1;
-            }
+    fn encode_tag(&mut self, tag: Tag) {
+        // Six set bits mean that the tag number follows in base 128.
+        const LONG_FORM: u8 = 0b11_1111;
+        let class = (tag.class as u8) << 6;
+        if tag.value < u32::from(LONG_FORM) {
+            self.output.push(class | tag.value as u8);
         } else {
-            for i in 0..6 {
-                bv.set(index + i, true);
-            }
-            index += 6;
-            // Generate the bits for the tag number
-            let mut tag_number_bits = 0;
-            let mut temp_tag_number = tag_number;
-            while temp_tag_number > 0 {
-                temp_tag_number >>= 1;
-                tag_number_bits += 1;
-            }
-            let mut remainer = 7 - tag_number_bits % 7;
-            // Encode the bits in the "big-endian" format, with continuation bits
-            bv.set(index, true);
-            index += 1;
-            // First, add leading zeros if needed to make length a multiple of 7
-            for _ in 0..7 {
-                if remainer != 0 {
-                    bv.set(index, false);
-                    index += 1;
-                    remainer -= 1;
-                    continue;
-                }
-                bv.set(index, tag_number & 1 != 0);
-                tag_number >>= 1;
-                index += 1;
-            }
-            while tag_number > 0 {
-                // 8th bit is continuation marker; true for all but the last octet
-                bv.set(index, true);
-                index += 1;
-                for _ in 0..7 {
-                    bv.set(index, tag_number & 1 != 0);
-                    tag_number >>= 1;
-                    index += 1;
-                }
-            }
-            // Correct the 8th bit of the last octet to be false
-            let bv_last_8bit = &bv[..index].len() - 8;
-            bv.replace(bv_last_8bit, false);
-            debug_assert!(&bv[2..8].all());
-            debug_assert!(&bv[9..16].any());
+            self.output.push(class | LONG_FORM);
+            crate::ber::enc::encode_as_base128(tag.value, self.output);
         }
-        index
     }
 
     fn encode_unconstrained_enum_index(&mut self, value: isize) -> Result<(), EncodeError> {
@@ -1088,11 +1020,7 @@ impl<'buffer, const RFC: usize, const EFC: usize> crate::Encoder<'buffer>
         _: Identifier,
     ) -> Result<Self::Ok, Self::Error> {
         // Encode tag
-        let mut tag_buffer: BitArray<[u8; core::mem::size_of::<Tag>() + 1], Msb0> =
-            BitArray::default();
-        let needed = self.encode_tag(tag, tag_buffer.as_mut_bitslice());
-        self.output
-            .extend_from_slice(&tag_buffer.as_raw_slice()[..(needed / 8)]);
+        self.encode_tag(tag);
 
         let buffer_end = self.output.len();
         // Encode the value
