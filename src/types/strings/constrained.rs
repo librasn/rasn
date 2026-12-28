@@ -138,7 +138,7 @@ pub(crate) trait StaticPermittedAlphabet: Sized + Default {
             return Err(invalid_base_character::<Self>(invalid));
         }
         Ok(characters
-            .map(|ch| Self::T::from_u32(ch).unwrap_or(Self::T::zero()))
+            .map(|ch| Self::T::from_u32(ch).unwrap_or_else(Self::T::zero))
             .collect())
     }
     fn character_map() -> &'static alloc::collections::BTreeMap<u32, u32>;
@@ -204,11 +204,11 @@ pub(crate) fn try_from_permitted_alphabet<S: StaticPermittedAlphabet>(
     if should_be_indexed(permitted_alphabet_char_width as u32, &values_only) {
         for ch in input.chunks_exact(permitted_alphabet_char_width) {
             let index = ch.load_be::<u32>();
-            string.push_char(*alphabet.get(&index).ok_or(
+            string.push_char(*alphabet.get(&index).ok_or_else(|| {
                 PermittedAlphabetError::IndexNotFound {
                     index: index.to_usize().unwrap_or_default(),
-                },
-            )?);
+                }
+            })?);
         }
     } else {
         string = S::try_from_bits(input, permitted_alphabet_char_width)?

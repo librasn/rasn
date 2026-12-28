@@ -114,10 +114,12 @@ impl crate::Decoder for Decoder {
                     found: alloc::format!("{value_map:#?}"),
                 })?;
 
-            let value = bytes_from_hexstring(value).ok_or(DecodeError::custom(
-                alloc::format!("Failed to create BitString from bytes: {value:02x?}"),
-                self.codec(),
-            ))?;
+            let value = bytes_from_hexstring(value).ok_or_else(|| {
+                DecodeError::custom(
+                    alloc::format!("Failed to create BitString from bytes: {value:02x?}"),
+                    self.codec(),
+                )
+            })?;
             let value = BitString::try_from_vec(value).map_err(|e| {
                 DecodeError::custom(
                     alloc::format!("Failed to create BitString from bytes: {e:02x?}"),
@@ -703,7 +705,7 @@ impl Decoder {
                 found: alloc::format!("{value}"),
             })?;
         bytes_from_hexstring(octet_string)
-            .ok_or(JerDecodeErrorKind::InvalidJerOctetString {}.into())
+            .ok_or_else(|| JerDecodeErrorKind::InvalidJerOctetString {}.into())
     }
 
     fn utc_time_from_value(value: Value) -> Result<chrono::DateTime<chrono::Utc>, DecodeError> {

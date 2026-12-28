@@ -135,7 +135,7 @@ impl<'input, const RFC: usize, const EFC: usize> Decoder<'input, RFC, EFC> {
                 // Constructs tag number from multiple 7-bit sized chunks
                 tag_number = tag_number
                     .checked_shl(7)
-                    .ok_or(OerDecodeErrorKind::invalid_tag_number_on_choice(tag_number))?
+                    .ok_or_else(|| OerDecodeErrorKind::invalid_tag_number_on_choice(tag_number))?
                     | u32::from(next_byte & 0b0111_1111);
                 // The zero-first-bit marks the octet as last
                 if next_byte & 0b1000_0000 == 0 {
