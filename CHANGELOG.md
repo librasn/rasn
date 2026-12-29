@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.1](https://github.com/librasn/rasn/compare/rasn-v0.30.0...rasn-v0.30.1) - 2026-12-29
+
+### Added
+
+- *(derive)* allow specifying `rasn(remote = "Self")` on derives ([#601](https://github.com/librasn/rasn/pull/601))
+
+### Fixed
+
+- *(oer)* encode choice tag numbers above 63 in the right bit order
+
+### Other
+
+- fix new clippy lints
+- *(per)* append single bits, short fields and aligned octets without the general copy
+
 ## [0.30.0](https://github.com/librasn/rasn/compare/rasn-v0.29.0...rasn-v0.30.0) - 2026-10-26
 
 ### Fixed
