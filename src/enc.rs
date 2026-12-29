@@ -536,7 +536,7 @@ pub trait Error: core::fmt::Display {
 
 impl Error for core::convert::Infallible {
     fn custom<D: core::fmt::Display>(msg: D, codec: crate::Codec) -> Self {
-        core::panic!("Infallible error! {}, from: {}", msg, codec)
+        core::panic!("Infallible error! {msg}, from: {codec}")
     }
 }
 

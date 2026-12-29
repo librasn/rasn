@@ -356,3 +356,39 @@ fn decode_enum_with_generics() {
         NewtypeNoGeneric(String),
     }
 }
+
+#[test]
+fn remote_decode_with_validation() {
+    use rasn::de::Error as _;
+
+    #[derive(AsnType, Clone, Debug, Encode, Decode, PartialEq)]
+    #[rasn(remote = "Self")]
+    struct Foo {
+        bar: u64,
+        baz: u64,
+    }
+
+    impl Decode for Foo {
+        fn decode_with_tag_and_constraints<D: Decoder>(
+            decoder: &mut D,
+            tag: Tag,
+            constraints: &Constraints,
+        ) -> Result<Self, D::Error> {
+            let value = Self::rasn_decode_with_tag_and_constraints(decoder, tag, constraints)?;
+            if value.bar == 0 {
+                return Err(D::Error::custom("bar must not be zero", decoder.codec()));
+            }
+            Ok(value)
+        }
+    }
+
+    let mut my_struct = Foo { bar: 1, baz: 2 };
+    assert_eq!(
+        my_struct,
+        ber::decode(&ber::encode(&my_struct).unwrap()).unwrap()
+    );
+
+    my_struct.bar = 0;
+    let encoded = ber::encode(&my_struct).unwrap();
+    assert!(ber::decode::<Foo>(&encoded).is_err());
+}

@@ -228,9 +228,11 @@ impl Decoder {
             },
         )?;
         for i in (0..field_names.len()).rev() {
-            self.stack.push(reordered.remove(&i).unwrap_or(XerElement {
-                events: alloc::vec![XmlEvent::Characters(OPTIONAL_ITEM_NOT_PRESENT.into())].into(),
-            }));
+            self.stack
+                .push(reordered.remove(&i).unwrap_or_else(|| XerElement {
+                    events:
+                        alloc::vec![XmlEvent::Characters(OPTIONAL_ITEM_NOT_PRESENT.into())].into(),
+                }));
         }
         Ok(())
     }
@@ -486,12 +488,12 @@ impl crate::Decoder for Decoder {
                     }))
                 }
             }
-            Some(XmlEvent::Characters(c)) => E::from_identifier(&c).ok_or(DecodeError::from(
-                XerDecodeErrorKind::XmlTypeMismatch {
+            Some(XmlEvent::Characters(c)) => E::from_identifier(&c).ok_or_else(|| {
+                DecodeError::from(XerDecodeErrorKind::XmlTypeMismatch {
                     needed: "enumerated value",
                     found: c,
-                },
-            )),
+                })
+            }),
             Some(elem) => Err(DecodeError::from(XerDecodeErrorKind::XmlTypeMismatch {
                 needed: "enumerated value",
                 found: alloc::format!("{elem:?}"),
@@ -981,7 +983,9 @@ fn parse_bitstring_value(val: &str) -> Result<BitString, DecodeError> {
         ));
     }
     Ok(BitString::from_iter(val.chars().filter_map(|c| {
-        (c == '1').then_some(true).or((c == '0').then_some(false))
+        (c == '1')
+            .then_some(true)
+            .or_else(|| (c == '0').then_some(false))
     })))
 }
 

@@ -1424,7 +1424,7 @@ mod tests {
                 start: Some(lower),
                 end: Some(upper),
             };
-            assert_eq!(bounded.range_in_bytes(), expected, "testing {}", name);
+            assert_eq!(bounded.range_in_bytes(), expected, "testing {name}");
 
             // test with lower bound decreased by 1 ("one down")
             let bounded = Bounded::<i128>::Range {
@@ -1434,8 +1434,7 @@ mod tests {
             assert_eq!(
                 bounded.range_in_bytes(),
                 expected_one_down,
-                "testing {}, one down",
-                name
+                "testing {name}, one down"
             );
 
             // test with upper bound increased by 1 ("one up")
@@ -1446,8 +1445,7 @@ mod tests {
             assert_eq!(
                 bounded.range_in_bytes(),
                 expected_one_up,
-                "testing {}, one up",
-                name
+                "testing {name}, one up"
             );
         }
     }
@@ -1471,9 +1469,7 @@ mod tests {
             assert_eq!(
                 bounded.range_in_bytes(),
                 (expected_signedness, None),
-                "testing lower={:?} upper={:?}",
-                lower,
-                upper
+                "testing lower={lower:?} upper={upper:?}"
             );
         }
     }
@@ -1507,7 +1503,7 @@ mod tests {
 
         for (value, expected) in test_values.into_iter() {
             let bounded = Bounded::<i128>::Single(value);
-            assert_eq!(bounded.range_in_bytes(), expected, "testing {}", value);
+            assert_eq!(bounded.range_in_bytes(), expected, "testing {value}");
         }
     }
 }

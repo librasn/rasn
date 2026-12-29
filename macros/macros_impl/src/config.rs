@@ -235,6 +235,7 @@ pub struct Config {
     pub automatic_tags: bool,
     pub delegate: bool,
     pub tag: Option<Tag>,
+    pub remote: Option<Path>,
     pub constraints: Constraints,
 }
 
@@ -251,6 +252,7 @@ impl Config {
         let mut size = None;
         let mut value = None;
         let mut delegate = false;
+        let mut remote = None;
         let mut extensible = false;
 
         for attr in &input.attrs {
@@ -282,6 +284,10 @@ impl Config {
                         tag = Some(Tag::from_meta(&meta)?);
                     } else if path.is_ident("delegate") {
                         delegate = true;
+                    } else if path.is_ident("remote") {
+                        let value = meta.value()?;
+                        let s: LitStr = value.parse()?;
+                        remote = Some(s.parse()?);
                     } else if path.is_ident("from") {
                         from = Some(StringValue::from_meta(&meta)?);
                     } else if path.is_ident("size") {
@@ -361,6 +367,7 @@ impl Config {
             choice,
             delegate,
             enumerated,
+            remote,
             set,
             tag,
             identifier,
@@ -388,6 +395,13 @@ impl Config {
 
     pub fn has_explicit_tag(&self) -> bool {
         self.tag.as_ref().is_some_and(|tag| tag.is_explicit())
+    }
+
+    /// Whether `#[rasn(remote = "Self")]` was requested.
+    pub fn remote_is_self(&self) -> bool {
+        self.remote
+            .as_ref()
+            .is_some_and(|path| path.is_ident("Self"))
     }
 
     pub fn tag_for_struct(&self, fields: &syn::Fields) -> proc_macro2::TokenStream {

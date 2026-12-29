@@ -46,7 +46,7 @@ impl Encoder {
     /// Returns the complete encoded JSON value formatted to a string, consuming the encoder.
     #[allow(clippy::inherent_to_string)]
     pub fn to_string(self) -> alloc::string::String {
-        self.root_value.map_or(<_>::default(), |v| v.to_string())
+        self.root_value.map_or_else(<_>::default, |v| v.to_string())
     }
 
     fn update_root_or_constructed(&mut self, value: Value) -> Result<(), EncodeError> {
@@ -423,7 +423,7 @@ impl crate::Encoder<'_> for Encoder {
             |mut acc, v| {
                 let mut item_encoder = Self::new();
                 v.encode(&mut item_encoder)
-                    .and(item_encoder.to_json().map(|rv| acc.push(rv)).map(|_| acc))
+                    .and_then(|_| item_encoder.to_json().map(|rv| acc.push(rv)).map(|_| acc))
             },
         )?))
     }
@@ -453,7 +453,7 @@ impl crate::Encoder<'_> for Encoder {
             |mut acc, v| {
                 let mut item_encoder = Self::new();
                 v.encode(&mut item_encoder)
-                    .and(item_encoder.to_json().map(|rv| acc.push(rv)).map(|_| acc))
+                    .and_then(|_| item_encoder.to_json().map(|rv| acc.push(rv)).map(|_| acc))
             },
         )?))
     }

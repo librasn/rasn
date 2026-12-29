@@ -11,6 +11,28 @@ fn __print_stream(stream: proc_macro2::TokenStream) -> proc_macro::TokenStream {
 /// Will automatically generate a decode implementation using the your
 /// container's definition. See [`AsnType`](`asn_type_derive`) for information
 /// on available attributes.
+///
+/// ### Adding extra validation
+///
+/// `#[rasn(remote = "Self")]` allows one to reuse a struct's derived `Decode` whilst adding additional validation or modifications:
+///
+/// ```ignore
+/// #[derive(rasn::AsnType, rasn::Encode, rasn::Decode)]
+/// #[rasn(remote = "Self")]
+/// struct MyStruct { num: u64 }
+///
+/// impl rasn::Decode for MyStruct {
+///     fn decode_with_tag_and_constraints<D: rasn::Decoder>(
+///         decoder: &mut D,
+///         tag: rasn::Tag,
+///         constraints: &rasn::types::Constraints,
+///     ) -> Result<Self, D::Error> {
+///         let my_struct = Self::rasn_decode_with_tag_and_constraints(decoder, tag, constraints)?;
+///         my_struct.num != 0
+///         Ok(my_struct)
+///     }
+/// }
+/// ```
 #[proc_macro_derive(Decode, attributes(rasn))]
 pub fn decode_derive(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let derive_input = parse_macro_input!(input as DeriveInput);
