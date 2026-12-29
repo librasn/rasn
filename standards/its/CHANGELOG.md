@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.1](https://github.com/librasn/rasn/compare/rasn-its-v0.30.0...rasn-its-v0.30.1) - 2026-12-29
+
+### Added
+
+- *(derive)* allow specifying `rasn(remote = "Self")` on derives ([#601](https://github.com/librasn/rasn/pull/601))
+
 ## [0.29.0](https://github.com/librasn/rasn/compare/rasn-its-v0.28.15...rasn-its-v0.29.0) - 2026-10-05
 
 ### Other
